@@ -59,6 +59,9 @@ class RadarService : Service() {
                             if (d.manualSide == "YES" || d.manualSide == "NO") "TU POSICIÓN: ${d.manualSide}" else "POSICIÓN: SIN MARCAR"
                         overlayWeb?.evaluateJavascript("window.setRadarData && window.setRadarData(" + snapshotJson(d) + ")", null)
                         notifyRadarEvent(d)
+                        if (getSharedPreferences("radar_notifications", MODE_PRIVATE).getBoolean("alerts_enabled", true)) {
+                            playContractFinalSeconds(d.secondsToClose)
+                        }
                     }
                 } catch (_: Exception) {
                 } finally {
@@ -126,7 +129,7 @@ class RadarService : Service() {
             val key = listOf(event, d.alertKey).joinToString("|")
             if (prefs.getString("last_event", "") == key) return
             val body = listOf(d.alertMessage.ifBlank { "BTC Radar detectó: $event." }, alignment).joinToString("\\n")
-            val notification = Notification.Builder(this, "btc_events_v2")
+            val notification = Notification.Builder(this, "btc_events_v3")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("BTC Radar · $event")
                 .setContentText(body)
@@ -134,6 +137,7 @@ class RadarService : Service() {
                 .setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(this, 41, Intent(this, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0))
                 .build()
+            playEventTone(event)
             getSystemService(NotificationManager::class.java).notify(key.hashCode(), notification)
             prefs.edit().putString("last_event", key).apply()
             return
@@ -143,13 +147,14 @@ class RadarService : Service() {
             if (previous.orEmpty().isNotEmpty() && previous != d.direction) {
                 val key = "DIRECTION|${d.direction}|${d.alertKey}"
                 if (prefs.getString("last_event", "") != key) {
-                    val notification = Notification.Builder(this, "btc_events_v2")
+                    val notification = Notification.Builder(this, "btc_events_v3")
                         .setSmallIcon(android.R.drawable.ic_dialog_info)
                         .setContentTitle("BTC Radar · CAMBIO DE TENDENCIA")
                         .setContentText("\${d.direction} · $alignment")
                         .setAutoCancel(true)
                         .setContentIntent(PendingIntent.getActivity(this, 42, Intent(this, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0))
                         .build()
+                    playEventTone("CAMBIO DE TENDENCIA")
                     getSystemService(NotificationManager::class.java).notify(42, notification)
                     prefs.edit().putString("last_event", key).apply()
                 }
