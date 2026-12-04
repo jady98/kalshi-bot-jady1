@@ -35,6 +35,7 @@ class RadarService : Service() {
     private var toneGenerator: ToneGenerator? = null
     private var lastCountdownSecond = -1
     private var lastFinalBeepSecond = -1
+    private var lastContractStartBucket = -1L
     @Volatile private var loading = false
     private val task = object : Runnable {
         override fun run() {
@@ -60,7 +61,14 @@ class RadarService : Service() {
                         overlayWeb?.evaluateJavascript("window.setRadarData && window.setRadarData(" + snapshotJson(d) + ")", null)
                         notifyRadarEvent(d)
                         if (getSharedPreferences("radar_notifications", MODE_PRIVATE).getBoolean("alerts_enabled", true)) {
-                            playContractFinalSeconds(d.secondsToClose)
+                            val epochSeconds = System.currentTimeMillis() / 1000L
+                            val secondsToClose = (900L - epochSeconds % 900L).toInt()
+                            playContractFinalSeconds(secondsToClose)
+                            val contractBucket = epochSeconds / 900L
+                            if (secondsToClose == 900 && contractBucket != lastContractStartBucket) {
+                                try { toneGenerator?.startTone(ToneGenerator.TONE_PROP_ACK, 260) } catch (_: Exception) {}
+                                lastContractStartBucket = contractBucket
+                            }
                         }
                     }
                 } catch (_: Exception) {
