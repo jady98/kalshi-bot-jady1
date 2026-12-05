@@ -252,8 +252,7 @@ class RadarService : Service() {
                   <div class="perc"><span id="up">ALCISTA --%</span><span id="down">BAJISTA --%</span></div>
                   <div class="barline"><div id="bull"></div><div id="bear"></div></div>
                   <div class="reason" id="why">Analizando momentum, estructura y fuerza del movimiento…</div>
-                  <div class="flow"><span class="buy" id="buyers">COMPRADORES —</span><span class="sell" id="sellers">VENDEDORES —</span></div>
-                  <div class="flowbar"><div class="flowbuy" id="flowBuy"></div><div class="flowsell" id="flowSell"></div></div>
+                  <div class="flow"><span class="buy">FLUJO COMPRADOR: NO DISPONIBLE</span><span class="sell">FLUJO VENDEDOR: NO DISPONIBLE</span></div>
                 </div>
                 
                 </div><script>
@@ -270,8 +269,6 @@ class RadarService : Service() {
                   document.getElementById('direction').style.color=d.direction==='ALCISTA'?'#36d99a':d.direction==='BAJISTA'?'#ff7185':'#f3c969';
                   document.getElementById('why').textContent=(d.entryStage==='ENTRADA'?'SEÑAL CONFIRMADA · ':'VIGILANDO · ')+(d.alertMessage||d.patternDetail||'');
                   document.getElementById('close').textContent='TIEMPO '+(d.time||'--:--');
-                  document.getElementById('buyers').textContent='PATRÓN '+(d.pattern||'—');
-                  document.getElementById('sellers').textContent='RSI '+Math.round(Number(d.rsi)||50);
                 }
                 function refresh(){try{setRadarData(JSON.parse(AndroidRadar.getSnapshotJson()));}catch(e){document.getElementById('direction').textContent='CONECTANDO';}}
                 refresh();setInterval(refresh,5000);
