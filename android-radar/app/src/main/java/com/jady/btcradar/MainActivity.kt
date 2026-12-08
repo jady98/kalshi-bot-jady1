@@ -7,7 +7,12 @@ import android.os.Bundle
 import android.provider.Settings
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
+import android.webkit.ConsoleMessage
 import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceError
+import android.util.Log
 import android.widget.Toast
 import org.json.JSONArray
 import org.json.JSONObject
@@ -25,7 +30,26 @@ class MainActivity : Activity() {
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.allowFileAccess = true
-            webChromeClient = WebChromeClient()
+            webChromeClient = object : WebChromeClient() {
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    Log.e("BTCRADAR_WEB", "JS ${message.message()} line=${message.lineNumber()} source=${message.sourceId()}")
+                    return true
+                }
+            }
+            webViewClient = object : WebViewClient() {
+                override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                    Log.i("BTCRADAR_WEB", "PAGE_START $url")
+                }
+                override fun onPageFinished(view: WebView, url: String) {
+                    Log.i("BTCRADAR_WEB", "PAGE_FINISH $url")
+                    view.evaluateJavascript("(function(){return JSON.stringify({ready:document.readyState,title:document.title,body:document.body?document.body.innerText.slice(0,500):'NO_BODY',html:document.documentElement?document.documentElement.innerHTML.length:0,width:innerWidth,height:innerHeight})})()") {
+                        Log.i("BTCRADAR_WEB", "DOM $it")
+                    }
+                }
+                override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                    Log.e("BTCRADAR_WEB", "LOAD_ERROR ${request.url} code=${error.errorCode} description=${error.description}")
+                }
+            }
             addJavascriptInterface(RadarBridge(), "AndroidRadar")
         }
         setContentView(web)
